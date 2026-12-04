@@ -9,9 +9,19 @@ import colorScales from "./scales.js";
  * @param {string} pillar - Pillar name
  * @returns {HTMLElement} SVG DOM node
  */
-export function pillarSparklineD3(data, pillar, { width = 190 } = {}) {
+export function pillarSparklineD3(
+  data,
+  pillar,
+  { width = 190, xDomain } = {},
+) {
   const fillScale = colorScales();
   const pillarColor = fillScale.getColor(pillar);
+
+  // Shared x-domain: taken from ALL rows passed in (every pillar, NA rows
+  // included), not from this pillar's non-missing values, so all four cardinal
+  // charts on a page, and across countries, span the same years
+  // (dfiCardinal has a row per country, pillar and year, 2020..latest).
+  const yearDomain = xDomain ?? d3.extent(data, (d) => +d.year);
 
   // Filter to pillar and sort by year
   const pillarData = data
@@ -32,7 +42,7 @@ export function pillarSparklineD3(data, pillar, { width = 190 } = {}) {
   // Scales
   const xScale = d3
     .scaleLinear()
-    .domain(d3.extent(pillarData, (d) => d.year))
+    .domain(yearDomain)
     .range([marginLeft, width - marginRight]);
 
   const yScale = d3
@@ -111,10 +121,7 @@ export function pillarSparklineD3(data, pillar, { width = 190 } = {}) {
 
   // Value and year labels (no dots: pillar scores are always computed from
   // several indicators, so they carry no published/computed marker)
-  pillarData.forEach((d, i) => {
-    const isFirst = i === 0;
-    const isLast = i === pillarData.length - 1;
-
+  pillarData.forEach((d) => {
     // Value label above (all points)
     svg
       .append("text")
@@ -131,24 +138,24 @@ export function pillarSparklineD3(data, pillar, { width = 190 } = {}) {
       .each(function () {
         this.style.setProperty("font-size", "12px", "important");
       });
+  });
 
-    // Year label below (only first and last)
-    if (isFirst || isLast) {
-      const shortYear = `'${String(d.year).slice(-2)}`;
-      svg
-        .append("text")
-        .attr("x", xScale(d.year))
-        .attr("y", height - 5)
-        .attr("text-anchor", "middle")
-        .attr("fill", "#333")
-        .attr("stroke", "#fff")
-        .attr("stroke-width", 2)
-        .attr("paint-order", "stroke")
-        .text(shortYear)
-        .each(function () {
-          this.style.setProperty("font-size", "12px", "important");
-        });
-    }
+  // Year labels below: the ends of the shared x-domain, not the first/last
+  // data point, so every chart is labelled with the same years
+  yearDomain.forEach((year) => {
+    svg
+      .append("text")
+      .attr("x", xScale(year))
+      .attr("y", height - 5)
+      .attr("text-anchor", "middle")
+      .attr("fill", "#333")
+      .attr("stroke", "#fff")
+      .attr("stroke-width", 2)
+      .attr("paint-order", "stroke")
+      .text(`'${String(year).slice(-2)}`)
+      .each(function () {
+        this.style.setProperty("font-size", "12px", "important");
+      });
   });
 
   return svg.node();

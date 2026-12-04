@@ -9,10 +9,53 @@ import {
   noChange,
   historicalOpacityFloor,
   ink,
+  noData,
   appendNoDataPattern,
   formatChange,
 } from "./tokens.js";
 import { tooltipHTML } from "./tooltipHTML.js";
+
+const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+// highlightTop (historical mode): the n largest increases and the n largest
+// decreases. Every country tied with the n-th value is included (so a side
+// can hold more than n) and the tie is reported in the console.
+function topChanges(rows, n) {
+  const valid = rows.filter((d) => d.change != null && !isNaN(d.change));
+  const byIso = (a, b) => a.ISO3_CODE.localeCompare(b.ISO3_CODE);
+  const up = valid
+    .filter((d) => d.change > 0)
+    .sort((a, b) => b.change - a.change || byIso(a, b));
+  const down = valid
+    .filter((d) => d.change < 0)
+    .sort((a, b) => a.change - b.change || byIso(a, b));
+  let tied = false;
+  const pick = (list, label, beyond) => {
+    if (list.length <= n) return list;
+    const cutoff = list[n - 1].change;
+    const chosen = list.filter((d) => beyond(d.change, cutoff));
+    if (chosen.length > n) {
+      tied = true;
+      console.info(
+        `mapTotalD3 highlightTop: ${chosen.length} ${label} for ${n} places; tied at ${formatChange(cutoff)}: ` +
+          chosen
+            .filter((d) => d.change === cutoff)
+            .map((d) => d.ISO3_CODE)
+            .join(", "),
+      );
+    }
+    return chosen;
+  };
+  const chosen = [
+    ...pick(up, "increases", (c, cut) => c >= cut),
+    ...pick(down, "decreases", (c, cut) => c <= cut),
+  ];
+  const count = NUMBER_WORDS[n] ?? String(n);
+  return {
+    iso: new Set(chosen.map((d) => d.ISO3_CODE)),
+    note: `${count} largest increases and decreases${tied ? " (ties included)" : ""}`,
+  };
+}
 
 /**
  * D3 Map for Total Score
@@ -21,10 +64,14 @@ import { tooltipHTML } from "./tooltipHTML.js";
  * @param {Array} world - GeoJSON features
  * @param {Array} coast - Coast features (optional, can be null)
  * @param {Array} dataCardinal - Cardinal pillar data (ALL YEARS for sparklines)
- * @param {Object} options - width, height, mode ("latest" or "historical")
+ * @param {Object} options - width, height, mode ("latest" or "historical"),
+ *   highlightTop (historical only, default undefined = off): keep the change
+ *   colours for the n largest increases and decreases (ties included), draw
+ *   every other country flat noData grey, and add invisible label anchors
+ *   (.highlight-anchors circle[data-iso3]) at each highlighted country
  */
 export function mapTotalD3(world, coast, dataCardinal, options = {}) {
-  const { width = 975, mode = "latest" } = options;
+  const { width = 975, mode = "latest", highlightTop } = options;
 
   // Drop Antarctica — its extreme southern extent distorts the aspect ratio
   world = world.filter((f) => f.properties.ISO3_CODE !== "ATA");
@@ -188,6 +235,7 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
     .clamp(true);
 
   let worldWithData, legendData;
+  let highlight = null; // { iso: Set, note } when highlightTop is set
 
   if (mode === "historical") {
     // Historical mode: show year-over-year change
@@ -229,12 +277,21 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
         : feature;
     });
 
-    legendData = [
-      { label: "▼ Decrease", color: changeColors.negative },
-      { label: "No change", color: changeColors.zero },
-      { label: "▲ Increase", color: changeColors.positive },
-      { label: "Not enough data", color: "url(#ned-hatch)" },
-    ];
+    if (highlightTop !== undefined) {
+      highlight = topChanges(changesData, highlightTop);
+      legendData = [
+        { label: "▼ Decrease", color: changeColors.negative },
+        { label: "▲ Increase", color: changeColors.positive },
+        { label: "Other countries", color: noData },
+      ];
+    } else {
+      legendData = [
+        { label: "▼ Decrease", color: changeColors.negative },
+        { label: "No change", color: changeColors.zero },
+        { label: "▲ Increase", color: changeColors.positive },
+        { label: "Not enough data", color: "url(#ned-hatch)" },
+      ];
+    }
   } else {
     // Latest mode: show current categories
     const totalScoreData = dataCardinal.filter(
@@ -350,7 +407,8 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
   // height (plus a small gap above and margin below) so it always has room
   // and never overlaps or overflows, regardless of the map's aspect ratio
   const legendGrid = legendGridSize(legendData.length);
-  const legendContentHeight = legendGrid.height + 40;
+  const noteHeight = highlight ? 25 : 0; // one text row for the note
+  const legendContentHeight = legendGrid.height + 40 + noteHeight;
   const legendAreaHeight = legendContentHeight + 40;
   const totalHeight = height + legendAreaHeight;
 
@@ -421,7 +479,9 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
     .join("path")
     .attr("class", "country-base")
     .attr("d", path)
-    .attr("fill", (d) => (hasData(d) ? "#fff" : "url(#ned-hatch)"))
+    .attr("fill", (d) =>
+      highlight ? noData : hasData(d) ? "#fff" : "url(#ned-hatch)",
+    )
     .attr("stroke", "#ddd")
     .attr("stroke-width", 0.5)
     .attr("pointer-events", "all");
@@ -441,6 +501,8 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
     .attr("class", "country-data")
     .attr("d", path)
     .attr("fill", (d) => {
+      if (highlight && !highlight.iso.has(d.properties.ISO3_CODE))
+        return noData;
       if (mode === "historical") {
         const change = d.properties.change;
         if (change > 0) return changeColors.positive;
@@ -450,6 +512,7 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
       return categoryColors[d.properties.group_value] || "#fff";
     })
     .attr("fill-opacity", (d) => {
+      if (highlight && !highlight.iso.has(d.properties.ISO3_CODE)) return 1;
       if (mode === "historical") {
         // No change is shown in the opaque noChange colour, not faded
         if (d.properties.change === 0) return 1;
@@ -471,6 +534,30 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
       .attr("stroke", "#ccc")
       .attr("stroke-width", 0.3)
       .attr("pointer-events", "none");
+  }
+
+  // highlightTop: invisible anchors at each highlighted country's largest
+  // polygon, for labels drawn by the caller (in mapGroup, so they zoom)
+  if (highlight) {
+    mapGroup
+      .append("g")
+      .attr("class", "highlight-anchors")
+      .attr("data-note", highlight.note)
+      .selectAll("circle")
+      .data(
+        worldWithData.filter((f) => highlight.iso.has(f.properties.ISO3_CODE)),
+      )
+      .join("circle")
+      .each(function (f) {
+        const [cx, cy] = projection(largestPolygonCentroid(f));
+        d3.select(this)
+          .attr("cx", cx)
+          .attr("cy", cy)
+          .attr("r", 0)
+          .attr("data-iso3", f.properties.ISO3_CODE)
+          .attr("data-name", f.properties.NAME_ENGL)
+          .attr("data-change", f.properties.change);
+      });
   }
 
   // Tooltip
@@ -757,11 +844,21 @@ export function mapTotalD3(world, coast, dataCardinal, options = {}) {
     .attr("x", -20)
     .attr("y", -20)
     .attr("width", legendGrid.width + 40)
-    .attr("height", legendGrid.height + 40)
+    .attr("height", legendGrid.height + 40 + noteHeight)
     .attr("fill", "#ffffff80")
     .attr("rx", 4);
 
   renderSwatchLegend(legend, legendData);
+
+  if (highlight) {
+    legend
+      .append("text")
+      .attr("class", "highlight-note")
+      .attr("y", legendGrid.height + noteHeight)
+      .attr("font-size", 12)
+      .attr("fill", ink)
+      .text(highlight.note);
+  }
 
   // Scroll hint overlay
   const overlayDiv = document.createElement("div");
