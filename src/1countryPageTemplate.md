@@ -52,10 +52,6 @@ const dfiCardinal = FileAttachment("../data/dfiCardinal.csv").csv({
   typed: true,
 });
 
-const sourcesParse = FileAttachment("../data/sources.csv").csv({
-  typed: true,
-});
-
 const dfiFull = FileAttachment("../data/dfiFull.csv").csv({
   typed: true,
 });
@@ -96,22 +92,6 @@ const dfiCardinalCountry = dfiCardinal.filter(
 ```js
 const total = dfiCountry ? Math.round(dfiCountry.total) : 0;
 const group = dfiCountry ? dfiCountry.group : "";
-```
-
-<!-- only unique sources, and filtered by country -->
-
-```js
-const sourcesData = sourcesParse
-  .filter((d) => d.NAME_ENGL === country)
-  .filter(
-    (d, index, self) =>
-      index ===
-      self.findIndex(
-        (item) =>
-          (item.url || `${item.title}|${item.publisher}`) ===
-          (d.url || `${d.title}|${d.publisher}`),
-      ),
-  );
 ```
 
 <div class="hero">
