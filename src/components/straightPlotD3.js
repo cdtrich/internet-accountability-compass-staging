@@ -3,9 +3,16 @@ import colorScales from "./scales.js";
 import { basePath } from "./basePath.js";
 import { tooltipHTML } from "./tooltipHTML.js";
 
+// Unique id per chart, so several charts on one page never share a marker id
+let plotCounter = 0;
+
 /**
  * Animated Commitment Beeswarm Plot
  * Shows all countries' scores for each commitment with highlighted country
+ *
+ * Country = hollow ring (thick stroke, no fill) on top of the dots.
+ * Average = vertical line behind the dots; an arrow runs from the average
+ * to the country.
  *
  * @param {Array} data - Full data
  * @param {string} country - Country to highlight
@@ -14,6 +21,17 @@ import { tooltipHTML } from "./tooltipHTML.js";
  */
 export function straightPlotD3(data, country, pillar, options = {}) {
   const { width: containerWidth = 975, isMobile = false } = options;
+
+  const arrowId = `arrow-${++plotCounter}`;
+
+  // Country ring: radius is larger than a regular dot (3px) so the hollow
+  // centre stays visible with a thick stroke
+  const countryRingRadius = isMobile ? 4 : 3;
+  const countryRingStroke = 3;
+  // Gap between the arrow tip and the outer edge of the ring
+  const arrowGap = 2;
+  // Skip the arrow if the visible shaft would be shorter than this (px)
+  const minArrowLength = 6;
 
   // Shorten a label to fit within maxWidth at the given font size, appending
   // an ellipsis; full text remains available via a <title> tooltip
@@ -68,6 +86,7 @@ export function straightPlotD3(data, country, pillar, options = {}) {
           count: info.count,
           ISO3_CODE: null,
           label: `${info.count} countries`,
+          isCountry: false,
         });
       } else {
         // Keep individual countries if less than 5
@@ -78,6 +97,8 @@ export function straightPlotD3(data, country, pillar, options = {}) {
             count: 1,
             ISO3_CODE: info.ISO3_CODES[i],
             label: countryName,
+            // the highlighted country is drawn as a ring, not as a regular dot
+            isCountry: countryName === country,
           });
         });
       }
@@ -140,6 +161,22 @@ export function straightPlotD3(data, country, pillar, options = {}) {
     .style("max-width", "100%")
     .style("height", "auto");
 
+  // Arrow marker (defined once per chart). refX = 10 puts the arrow tip
+  // exactly on the end point of the line, so the tip can touch the ring
+  svg
+    .append("defs")
+    .append("marker")
+    .attr("id", arrowId)
+    .attr("viewBox", "0 0 10 10")
+    .attr("refX", 10)
+    .attr("refY", 5)
+    .attr("markerWidth", 6)
+    .attr("markerHeight", 6)
+    .attr("orient", "auto-start-reverse")
+    .append("path")
+    .attr("d", "M 0 0 L 10 5 L 0 10 z")
+    .attr("fill", "#333");
+
   // Tooltip
   const tooltip = d3
     .select("body")
@@ -181,24 +218,63 @@ export function straightPlotD3(data, country, pillar, options = {}) {
       (d) => d.commitment_txt_cardinal === commitment,
     );
     const meanValue = meanByCommitment.get(commitment);
+    const hasCountry = countryValue && !isNaN(countryValue.value);
 
-    // Collision detection for dots
+    // Collision detection for dots; the highlighted country reserves room
+    // for its (larger) ring so neighbours don't sit underneath it
     const simulation = d3
       .forceSimulation(commitmentData)
       .force("x", d3.forceX((d) => xScale(d.value)).strength(1))
       .force("y", d3.forceY(yPos).strength(0.1))
       .force(
         "collide",
-        d3.forceCollide((d) => rScale(d.count) + 1),
+        d3.forceCollide((d) =>
+          d.isCountry
+            ? countryRingRadius + countryRingStroke / 2 + 1
+            : rScale(d.count) + 1,
+        ),
       )
       .stop();
 
     for (let i = 0; i < 120; ++i) simulation.tick();
 
-    // All country dots
+    // Where the country sits vertically: its own simulated node, or — if its
+    // value is folded into a "N countries" bubble — that bubble's node
+    const countryNode = hasCountry
+      ? (commitmentData.find((d) => d.isCountry) ??
+        commitmentData.find(
+          (d) => d.ISO3_CODE === null && d.value === countryValue.value,
+        ))
+      : null;
+    const countryY = countryNode?.y ?? yPos;
+    const countryX = hasCountry
+      ? margin.left + xScale(countryValue.value)
+      : null;
+    const meanX = margin.left + xScale(meanValue);
+
+    // Average marker — drawn BEFORE the dots so it sits behind them.
+    // Spans the row and also reaches the country ring if that sits off-centre
+    if (hasCountry) {
+      svg
+        .append("line")
+        .attr("class", "mean-marker")
+        .attr("x1", meanX)
+        .attr("x2", meanX)
+        .attr("y1", Math.min(yPos - 15, countryY - countryRingRadius - 4))
+        .attr("y2", Math.max(yPos + 15, countryY + countryRingRadius + 4))
+        .attr("stroke", pillarColor)
+        .attr("stroke-width", 4)
+        .attr("opacity", 0)
+        .transition()
+        .delay(idx * 100 + 400)
+        .duration(300)
+        .attr("opacity", 1);
+    }
+
+    // All country dots (the highlighted country is drawn as a ring below)
     const dots = svg
       .selectAll(`.dot-${idx}`)
-      .data(commitmentData)
+      .data(commitmentData.filter((d) => !d.isCountry))
       .join("circle")
       .attr("class", `dot-${idx}`)
       .attr("cx", margin.left)
@@ -275,7 +351,7 @@ export function straightPlotD3(data, country, pillar, options = {}) {
     commitmentLabel.append("title").text(commitment);
 
     // Country highlight
-    if (countryValue && !isNaN(countryValue.value)) {
+    if (hasCountry) {
       const diff = countryValue.value - meanValue;
       const comparison =
         diff > 0
@@ -288,57 +364,71 @@ export function straightPlotD3(data, country, pillar, options = {}) {
               : `${Math.abs(diff).toFixed(1)} points below average`
             : "equal to average";
 
-      // Arrow from country to mean
+      // Arrow from the average to the country: stops just short of the
+      // ring so the tip touches its outer edge instead of hiding under it
       if (Math.abs(diff) > 2) {
-        svg
-          .append("path")
-          .attr(
-            "d",
-            d3.line()([
-              [margin.left + xScale(countryValue.value), yPos],
-              [margin.left + xScale(meanValue), yPos],
-            ]),
-          )
-          .attr("stroke", "#333")
-          .attr("stroke-width", 2)
-          .attr("fill", "none")
-          .attr("marker-end", "url(#arrow)")
-          .attr("opacity", 0)
-          .transition()
-          .delay(idx * 100 + 600)
-          .duration(400)
-          .attr("opacity", 1);
+        const dir = Math.sign(diff);
+        const tipX =
+          countryX -
+          dir * (countryRingRadius + countryRingStroke / 2 + arrowGap);
 
-        // Arrow marker
-        svg
-          .append("defs")
-          .append("marker")
-          .attr("id", "arrow")
-          .attr("viewBox", "0 0 10 10")
-          .attr("refX", 5)
-          .attr("refY", 5)
-          .attr("markerWidth", 6)
-          .attr("markerHeight", 6)
-          .attr("orient", "auto-start-reverse")
-          .append("path")
-          .attr("d", "M 0 0 L 10 5 L 0 10 z")
-          .attr("fill", "#333");
+        // only draw if the shaft has a sensible length and points the right way
+        if ((tipX - meanX) * dir >= minArrowLength) {
+          svg
+            .append("path")
+            .attr(
+              "d",
+              d3.line()([
+                [meanX, countryY],
+                [tipX, countryY],
+              ]),
+            )
+            .attr("stroke", "#333")
+            .attr("stroke-width", 2)
+            .attr("fill", "none")
+            .attr("marker-end", `url(#${arrowId})`)
+            .attr("opacity", 0)
+            .transition()
+            .delay(idx * 100 + 600)
+            .duration(400)
+            .attr("opacity", 1);
+        }
       }
 
-      // Country marker
-      svg
-        .append("line")
-        .attr("x1", margin.left + xScale(countryValue.value))
-        .attr("x2", margin.left + xScale(countryValue.value))
-        .attr("y1", yPos - 15)
-        .attr("y2", yPos + 15)
+      // Country marker — hollow ring, drawn after the dots so it is on top
+      const ring = svg
+        .append("circle")
+        .attr("class", "country-ring")
+        .attr("cx", countryX)
+        .attr("cy", countryY)
+        .attr("r", countryRingRadius)
+        .attr("fill", "none")
         .attr("stroke", pillarColor)
-        .attr("stroke-width", 4)
-        .attr("opacity", 0)
+        .attr("stroke-width", countryRingStroke)
+        // fill is "none", so without this only the stroke would catch hovers
+        .style("pointer-events", "all")
+        .attr("opacity", 0);
+
+      ring
         .transition()
         .delay(idx * 100 + 400)
         .duration(300)
         .attr("opacity", 1);
+
+      ring
+        .on("mouseenter", function (event) {
+          tooltip
+            .style("visibility", "visible")
+            .html(
+              tooltipHTML({
+                value: Math.round(countryValue.value),
+                title: country,
+              }),
+            )
+            .style("top", event.pageY - 10 + "px")
+            .style("left", event.pageX + 10 + "px");
+        })
+        .on("mouseleave", () => tooltip.style("visibility", "hidden"));
 
       // Country label — ISO3 code on mobile (saves space), full name on
       // desktop (truncated if needed); full name always available via <title>
@@ -350,7 +440,7 @@ export function straightPlotD3(data, country, pillar, options = {}) {
       const countryLabel = svg
         .append("text")
         .attr("class", "label-whitestroke")
-        .attr("x", margin.left + xScale(countryValue.value))
+        .attr("x", countryX)
         .attr("y", yPos + 45)
         // .attr("text-anchor", "middle")
         .attr("fill", pillarColor)
@@ -370,10 +460,7 @@ export function straightPlotD3(data, country, pillar, options = {}) {
       if (idx === 0 && Math.abs(diff) > 2) {
         svg
           .append("text")
-          .attr(
-            "x",
-            margin.left + (xScale(countryValue.value) + xScale(meanValue)) / 2,
-          )
+          .attr("x", (countryX + meanX) / 2)
           .attr("y", yPos - 35)
           .attr("class", "label-whitestroke")
           .attr("text-anchor", "middle")
