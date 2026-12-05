@@ -139,7 +139,10 @@ const baseRows = sourcesDataUnique.filter(
   (d) =>
     (!filters.type || d.type === filters.type) &&
     (!filters.direction || d.pillar_txt === filters.direction) &&
-    (!q || `${d.title} ${d.publisher ?? ""}`.toLowerCase().includes(q)),
+    (!q ||
+      `${d.title} ${d.publisher ?? ""} ${d.keywords && d.keywords !== "NA" ? d.keywords : ""}`
+        .toLowerCase()
+        .includes(q)),
 );
 const counts = d3.rollup(
   baseRows,

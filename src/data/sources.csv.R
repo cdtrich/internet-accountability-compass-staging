@@ -20,14 +20,18 @@ sources <- read_sheet(
     # skip = 2,
     # col_types = "c" # Read everything as character first, then convert
 ) %>%
-    # select and clean names
-    select(1:9) %>%
+    # keep the keyword column if the sheet has one
+    select(1:9, matches("^keywords?$", ignore.case = TRUE)) %>%
     rename(
         type = Type,
         title = document
     ) %>%
     # only entries with titles (for cards)
     drop_na(type)
+
+# normalise the keyword column name; does nothing if there is none
+kw <- grep("^keywords?$", names(sources), ignore.case = TRUE)
+if (length(kw) == 1) names(sources)[kw] <- "keywords"
 
 # write data
 cat(format_csv(sources))
