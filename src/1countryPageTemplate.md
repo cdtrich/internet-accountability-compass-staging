@@ -22,10 +22,8 @@ theme: air
 import { straightPlotD3 } from "../components/straightPlotD3.js";
 // v3 polar bars; to switch back: import { polarCountryD3 } from "../components/polarCountryD3.js";
 import { polarCountryBarsD3 } from "../components/polarBarsD3.js";
-import { sources } from "../components/sources.js";
 import { onlyUnique } from "../components/onlyUnique.js";
 import { pillarTextShort } from "../components/pillarTextShort.js";
-import { viewofSourcesLegend } from "../components/sourcesLegend.js";
 import { pillarSparklineD3 } from "../components/pillarSparklineD3.js";
 import { indicatorHistorical } from "../components/indicatorHistorical.js";
 import { modeToggle } from "../components/modeToggle.js";
@@ -482,28 +480,3 @@ if (viewMode === "latest") {
 ```
 
 <div class="chart-breakout">${pillar3Content}</div>
-
-<!-- sources -->
-
-```js
-var resourcesHeading = sourcesData.length === 0 ? "" : "Resources";
-```
-
-<h1>${resourcesHeading}</h1>
-
-```js
-const selectSourceType = view(viewofSourcesLegend(null));
-```
-
-```js
-const sourcesFiltered =
-  selectSourceType === null
-    ? sourcesData
-    : sourcesData.filter(
-        (d) => d.type.replace(/^[⌕¶⚑]\s*/, "") === selectSourceType,
-      );
-sources(sourcesFiltered);
-```
-
-<div id="sources-section"></div>
-
