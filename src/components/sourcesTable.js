@@ -41,30 +41,36 @@ function documentCell(d) {
     : html`<span>${d.title}</span>`;
 }
 
-export function sourcesTable(rows) {
+// Columns are listed explicitly: any other field in the data (e.g. the
+// future "keywords" column) is searchable but never shown
+const COLUMNS = [
+  { key: "country", label: "Country/region", cell: (d) => d.NAME_ENGL },
+  {
+    key: "direction",
+    label: "Cardinal direction",
+    cell: (d) => directionTile(d.pillar_txt),
+  },
+  { key: "type", label: "Type", cell: (d) => typeLabel(d.type) },
+  { key: "document", label: "Document", cell: documentCell },
+  { key: "publisher", label: "Publisher", cell: (d) => d.publisher ?? "" },
+];
+
+// hide: column keys to leave out, e.g. ["direction"] on the Directions page,
+// where the rows are already filtered to one direction
+export function sourcesTable(rows, { hide = [] } = {}) {
   if (!rows.length)
     return html`<p class="src-empty">No resources match these filters.</p>`;
+  const cols = COLUMNS.filter((c) => !hide.includes(c.key));
   return html`<div class="src-table-wrap">
     <table class="src-table">
       <thead>
         <tr>
-          <th>Country/region</th>
-          <th>Cardinal direction</th>
-          <th>Type</th>
-          <th>Document</th>
-          <th>Publisher</th>
+          ${cols.map((c) => html`<th>${c.label}</th>`)}
         </tr>
       </thead>
       <tbody>
         ${rows.map(
-          (d) =>
-            html`<tr>
-              <td>${d.NAME_ENGL}</td>
-              <td>${directionTile(d.pillar_txt)}</td>
-              <td>${typeLabel(d.type)}</td>
-              <td>${documentCell(d)}</td>
-              <td>${d.publisher ?? ""}</td>
-            </tr>`,
+          (d) => html`<tr>${cols.map((c) => html`<td>${c.cell(d)}</td>`)}</tr>`,
         )}
       </tbody>
     </table>

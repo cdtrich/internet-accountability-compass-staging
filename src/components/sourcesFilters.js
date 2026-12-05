@@ -14,9 +14,18 @@ function el(tag, className) {
  * countries: [{ value: ISO3, label: name }]  (value is what the map uses)
  * directions, types: string[]
  *
+ * hide: keys of fields not to render ("country" | "direction" | "type")
+ * initial: preset { country, direction, type }; ignored if no such option
+ *
  * Extra method for the map link: root.setCountry(iso3 | null)
  */
-export function sourcesFilters({ countries, directions, types }) {
+export function sourcesFilters({
+  countries,
+  directions,
+  types,
+  hide = [], // fields to leave out, e.g. ["direction"] on the Directions page
+  initial = {}, // preset values, e.g. { type: "Analysis" }
+}) {
   const state = { country: null, direction: null, type: null, keyword: "" };
   const fields = {};
 
@@ -76,9 +85,11 @@ export function sourcesFilters({ countries, directions, types }) {
     field(key, label, s);
   }
 
-  select("country", "Country/region", "All countries/regions", countries);
-  select("direction", "Cardinal direction", "All directions", directions);
-  select("type", "Type", "All types", types);
+  if (!hide.includes("country"))
+    select("country", "Country/region", "All countries/regions", countries);
+  if (!hide.includes("direction"))
+    select("direction", "Cardinal direction", "All directions", directions);
+  if (!hide.includes("type")) select("type", "Type", "All types", types);
 
   const kw = el("input");
   kw.type = "text";
@@ -86,10 +97,21 @@ export function sourcesFilters({ countries, directions, types }) {
   kw.autocomplete = "off";
   field("keyword", "Keyword", kw);
 
+  // Preset values: only applied if the option really exists, so state and
+  // the visible <select> can never disagree
+  for (const key of ["country", "direction", "type"]) {
+    const control = fields[key]?.control;
+    const value = initial[key];
+    if (value && control && [...control.options].some((o) => o.value === value)) {
+      control.value = value;
+      commit(key, value);
+    }
+  }
+
   // Called by the map on click; no-op if the value is unchanged
   root.setCountry = (iso) => {
     const next = iso || null;
-    if (state.country === next) return;
+    if (!fields.country || state.country === next) return;
     fields.country.control.value = next ?? "";
     commit("country", next);
   };

@@ -7,6 +7,7 @@
 <!-- <link rel="stylesheet" href="./toggleSwitch.css"> -->
 <link rel="stylesheet" href="./modeToggle.css">
 <link rel="stylesheet" href="./custom-legend.css" />
+<link rel="stylesheet" href="./sources.css" />
 </head>
 
 <!-- back to root button -->
@@ -23,8 +24,10 @@ import { decline, noChange as noChangeColor, ink } from "./components/tokens.js"
 import { onlyUnique } from "./components/onlyUnique.js";
 import { customLegend, viewofCustomLegend } from "./components/customLegend.js";
 import { renderPillarContent } from "./components/pillarRenderer.js";
-import { sources } from "./components/sources.js";
-import { viewofSourcesLegend } from "./components/sourcesLegend.js";
+import { sourcesTable } from "./components/sourcesTable.js";
+import { sourcesFilters } from "./components/sourcesFilters.js";
+import { prepareSources, matchesKeyword } from "./components/sourcesData.js";
+import { SOURCE_CONFIG } from "./components/sourcesLegend_v2.js";
 import { mapPillarD3 } from "./components/mapPillarD3.js";
 import { mapCommitmentD3 } from "./components/mapCommitmentD3.js";
 // import { toggleSwitch } from "./components/toggleSwitch.js";
@@ -308,26 +311,32 @@ const commitmentLegend = view(
   )}
 </div>
 
-<!-- sources section -->
+<!-- resources section -->
 
 <div class="body-text">
   <h2>Resources</h2>
 </div>
 
-<div class="body-text body-input">
-
 ```js
-const selectSourceType = view(viewofSourcesLegend("Analysis"));
+// deduplicated, normalised rows (shared with the Resources page)
+const sourcesUnique = prepareSources(sourcesData);
+const sourceCountryOptions = [
+  ...new Map(sourcesUnique.map((d) => [d.ISO3_CODE, d.NAME_ENGL])),
+]
+  .map(([value, label]) => ({ value, label }))
+  .sort((a, b) => a.label.localeCompare(b.label));
 ```
 
+<div class="body-text">
+
 ```js
-const sourceCountryUnique = [...new Set(sourcesData.map((d) => d.NAME_ENGL))];
-const selectSourceCountry = view(
-  Inputs.search(sourceCountryUnique, {
-    value: "",
-    datalist: sourceCountryUnique,
-    placeholder: "Search countries",
-    output: null,
+// no direction dropdown here: the table follows the direction selected above
+const sourceFilters = view(
+  sourcesFilters({
+    countries: sourceCountryOptions,
+    directions: [],
+    types: SOURCE_CONFIG.map((c) => c.fullType),
+    hide: ["direction"],
   }),
 );
 ```
@@ -335,33 +344,17 @@ const selectSourceCountry = view(
 </div>
 
 ```js
-// remove duplicate sources
-const sourcesDataUnique = sourcesData.filter(
-  (d, index, self) =>
-    index ===
-    self.findIndex(
-      (item) => item.NAME_ENGL === d.NAME_ENGL && (item.url || `${item.title}|${item.publisher}`) === (d.url || `${d.title}|${d.publisher}`),
-    ),
+const sourceQuery = sourceFilters.keyword.trim().toLowerCase();
+const sourceRows = sourcesUnique.filter(
+  (d) =>
+    d.pillar_txt === selectedPillar &&
+    (!sourceFilters.country || d.ISO3_CODE === sourceFilters.country) &&
+    (!sourceFilters.type || d.type === sourceFilters.type) &&
+    matchesKeyword(d, sourceQuery),
 );
-// filter by pillar
-const sourcesDataPillar = sourcesDataUnique.filter(
-  (d) => d.pillar_txt === selectedPillar,
-);
-// filter by input
-const sourcesDataFiltered = sourcesDataPillar.filter((d) => {
-  const normalizedType = d.type.replace(/^[⌕¶⚑]\s*/, "");
-  const typeMatch = normalizedType === selectSourceType;
-  const countryMatch =
-    !selectSourceCountry ||
-    selectSourceCountry.length === 0 ||
-    selectSourceCountry.includes(d.NAME_ENGL);
-  return typeMatch && countryMatch;
-});
-
-sources(sourcesDataFiltered);
 ```
 
 <div class="body-text">
-  <div id="sources-section"></div>
+  <p class="src-count">${sourceRows.length} resources</p>
+  ${sourcesTable(sourceRows)}
 </div>
-
