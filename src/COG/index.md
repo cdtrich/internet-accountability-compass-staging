@@ -22,10 +22,8 @@ theme: air
 import { straightPlotD3 } from "../components/straightPlotD3.js";
 // v3 polar bars; to switch back: import { polarCountryD3 } from "../components/polarCountryD3.js";
 import { polarCountryBarsD3 } from "../components/polarBarsD3.js";
-import { sources } from "../components/sources.js";
 import { onlyUnique } from "../components/onlyUnique.js";
 import { pillarTextShort } from "../components/pillarTextShort.js";
-import { viewofSourcesLegend } from "../components/sourcesLegend.js";
 import { pillarSparklineD3 } from "../components/pillarSparklineD3.js";
 import { indicatorHistorical } from "../components/indicatorHistorical.js";
 import { modeToggle } from "../components/modeToggle.js";
@@ -51,10 +49,6 @@ const isMobile = Generators.observe((notify) => {
 
 ```js
 const dfiCardinal = FileAttachment("../data/dfiCardinal.csv").csv({
-  typed: true,
-});
-
-const sourcesParse = FileAttachment("../data/sources.csv").csv({
   typed: true,
 });
 
@@ -98,22 +92,6 @@ const dfiCardinalCountry = dfiCardinal.filter(
 ```js
 const total = dfiCountry ? Math.round(dfiCountry.total) : 0;
 const group = dfiCountry ? dfiCountry.group : "";
-```
-
-<!-- only unique sources, and filtered by country -->
-
-```js
-const sourcesData = sourcesParse
-  .filter((d) => d.NAME_ENGL === country)
-  .filter(
-    (d, index, self) =>
-      index ===
-      self.findIndex(
-        (item) =>
-          (item.url || `${item.title}|${item.publisher}`) ===
-          (d.url || `${d.title}|${d.publisher}`),
-      ),
-  );
 ```
 
 <div class="hero">
@@ -482,28 +460,3 @@ if (viewMode === "latest") {
 ```
 
 <div class="chart-breakout">${pillar3Content}</div>
-
-<!-- sources -->
-
-```js
-var resourcesHeading = sourcesData.length === 0 ? "" : "Resources";
-```
-
-<h1>${resourcesHeading}</h1>
-
-```js
-const selectSourceType = view(viewofSourcesLegend(null));
-```
-
-```js
-const sourcesFiltered =
-  selectSourceType === null
-    ? sourcesData
-    : sourcesData.filter(
-        (d) => d.type.replace(/^[⌕¶⚑]\s*/, "") === selectSourceType,
-      );
-sources(sourcesFiltered);
-```
-
-<div id="sources-section"></div>
-
