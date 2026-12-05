@@ -103,6 +103,16 @@ needs CSS, e.g. `.toc-toggle-button svg { fill: none; stroke: currentColor; widt
 - [ ] iframe test page passes at all sizes; no horizontal scrollbar at 1200x300 and 375x667
 - [ ] Lighthouse inside the WordPress iframe on staging vs live v2
 
+### Delete before release to main
+
+Slide export (SLIDES_BRIEF.md). `draft: true` already keeps the page out of `observable build`
+(verified: "load /slide-export (skipped)", nothing in dist/), but none of it belongs on `main`:
+
+- [ ] src/slide-export.md
+- [ ] src/slides/ (export-only modules)
+- [ ] scripts/export-slides.mjs, the `export:slides` npm script, the `playwright` devDependency
+- [ ] `exports/` line in .gitignore (optional)
+
 ## Phase 0: Baseline
 
 1. Build the current site and record: build time, total dist size, JS/CSS/data

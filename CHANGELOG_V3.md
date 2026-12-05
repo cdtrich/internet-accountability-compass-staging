@@ -1,5 +1,160 @@
 # Changelog: v3
 
+## 2026-11-17 — Slide export: slide 6 reworked (user review)
+
+- 06_world_change_total_top5: the map is now slide 5's (only the five highest and lowest
+  Total scores coloured by category, labelled with name + score badge). The largest
+  one-year changes (same rows as slide 2, read from an off-screen `highlightTop` render)
+  are no longer filled or labelled on the map: they keep an ink outline and are listed
+  in two columns (Increase / Decrease, name + change) in the Pacific, left of the
+  Americas. Position and spacing: `CHANGE_LIST` in src/slides/worldTotals.js; a console
+  warning fires if the list would reach the South American coast.
+- Slides 5 and 6 share one map builder (`totalsMap`); slide 5 output is byte-identical
+  before and after (sha256 checked).
+- Verify: `npm run export:slides`; two runs give byte-identical files (checked).
+- New slide 7, 07_world_all_totals_change_list (`slideWorldAllTotalsChangeList` in
+  worldTotals.js): every country's Total score as on slide 1 (four categories, hatching
+  for not enough data); the five highest and lowest outlined in ink and labelled with
+  name + score badge; the largest changes only in the Pacific list (no outlines).
+  Shared helpers `outlineCountries`, `changeTitle`. Slides 1-6 byte-identical after the
+  addition (sha256 checked).
+
+## 2026-11-15 — Slide export: slides 5 and 6 (highest / lowest Total scores)
+
+New `src/slides/worldTotals.js`; same map frame as slides 1–2 (fitMap/mapAvail), so the
+geometry matches and the slides stack.
+- Slide 5 `05_world_total_top5`: latest Total score map, only the 5 highest and 5 lowest
+  countries coloured by category, all others flat noData grey; labels = name + score badge in
+  the category colour. Ties at the cut-off are included (as highlightTop): bottom has Sudan and
+  Somalia tied at 39, so 6 lowest.
+- Slide 6 `06_world_change_total_top5`: slide 2 (largest changes) with the Total extremes
+  layered on top as a 2.5px ink outline plus the score badge in the label. Outline rather than
+  fill because Leading green equals the Increase colour. Yemen is in both sets
+  (▼ −3 and 37): one label with change and badge.
+- Small supporting edits: worldMaps.js exports its layout helpers, `swatchRow` items take
+  optional `stroke`/`strokeWidth`, `layoutLabels` takes a console tag; `textOn` moved from
+  euCompare.js to common.js.
+- Verify: `npm run export:slides`. Slides 1–4 are byte-identical to the previous run (PNG and
+  SVG, sha256); slides 5–6 are identical across two runs.
+- Review tweaks: hand-placed labels via `LABEL_OVERRIDES` in worldTotals.js (compass `dir`,
+  optional `len`; `layoutLabels` takes them as a third argument and places the rest around
+  them). Slides 5 and 6: Sweden NW, Finland NE (len 60, leader lines). Slide 6: Somalia and
+  Kenya E. Slides 1–4 still byte-identical.
+- No anchor dots on the slide maps (slides 2, 3, 5, 6): the dot circles and their `dot`
+  constants are removed from worldMaps.js, euCompare.js and worldTotals.js. Leader lines still
+  start at the anchor; label placement still keeps labels off the anchors. The line-end dots in
+  slide 3's line chart stay (not map dots).
+
+## 2026-11-15 — Country pages, historical view: shared x-axis for "Cardinal average" charts
+
+- src/components/pillarSparklineD3.js: the x-domain was `d3.extent` of the pillar's non-missing
+  values, so each chart started/ended at its own first/last data year. It is now the extent of all
+  rows passed in (the country's dfiCardinal rows, every pillar, NA rows included), i.e. 2020 to the
+  latest year (2026) for every chart. New optional `xDomain` option overrides it.
+- Year labels ('20 / '26) now mark the domain ends, not the first/last data point.
+- Data check: dfiCardinal.csv has rows for 2020–2026 for all 194 countries (970 rows per year),
+  so the domain is the same on every page. No template change, no page regeneration.
+- Verify: `npm run dev`, a country page with gaps (e.g. /AFG/), toggle "Historical": all four
+  cardinal charts span '20–'26; values still sit at their own years.
+
+## 2026-11-15 — Slide export: slide 3 tweaks (user review)
+
+- Line chart y-axis 60–90 (was 50–100): `LAYOUT.chart.yDomain` in src/slides/euCompare.js.
+  Grid lines and y labels every 10 points (60, 70, 80, 90; `LAYOUT.chart.yStep`), no longer
+  at the category thresholds 65/80.
+- Map leaders at multiples of 45°: outside labels in `LABEL_OFFSETS` now take `dir`
+  (N…NW) and `len` instead of dx/dy. The label box is placed beyond the leader's end:
+  centred for N/E/S/W, by its corner for diagonals. BE moved to NW so the LU leader
+  no longer crosses its label.
+- scripts/export-slides.mjs: screenshots go to memory and are written with a retry
+  (`writeRetry`), because an open image preview briefly locks the PNG on Windows
+  (errno UNKNOWN), which aborted runs.
+- Verify: `npm run export:slides`, check 03_eu_map_lines.png; two runs give
+  byte-identical files (checked).
+
+## 2026-11-15 — Slide export, step 5: slide 3 (EU map + Total score lines)
+
+New `src/slides/euCompare.js` (`swatchRow`/`LEGEND` now exported from worldMaps.js); no shared
+component changed.
+- Map: EU27 from the site's CNTR geometry. Polygons are kept only if their centroid is in
+  lon -11..35, lat 34..72, which drops French overseas departments, the Canaries, Azores and
+  Madeira. Azimuthal equal-area centred at 10E 52N (as EPSG:3035). Fill = latest Total category.
+  Labels: ISO2 26px bold + rounded score 20px; the label colour is ink or white, whichever has the
+  higher WCAG contrast with the fill (white on Leading). ISO3 -> ISO2 static table `EU27`, Greece =
+  EL (decision 15 Nov). Small countries are labelled outside with leader lines; the offsets are in
+  `LABEL_OFFSETS`, tuned by eye.
+- Lines: one per member state, coloured by its 2026 category; missing years break the line. With
+  the current data only 2 risers 2020 -> 2026 (CZE +2, FIN +1; 7 unchanged) and the fallers tie
+  at -4 (HRV, HUN, LVA for 2 places): ties included, as on slide 2, so 2 risers + 4 fallers
+  labelled (name + formatChange). Y axis 50-100 with grid at bandBreaks 65 / 80 (EU totals lie
+  in 69-86; 0-100 compressed 27 lines into a sixth of the height). `LAYOUT.chart.yDomain` to change.
+
+**Verify**: `npm run export:slides` → 03_eu_map_lines.png/.svg; two runs of all 4 slides byte-identical.
+
+## 2026-11-15 — Slide export, step 4: slide 4 (Estonia vs China)
+
+New `src/slides/countryCompare.js`; no shared component changed. Per column:
+- Header as in src/1countryPageTemplate.md: same lookups (total and group from dfiFull, pillar
+  rows 0..3 from dfiCardinal for the latest year; logs a console error if the row order is not
+  the four pillars), same sentences ("scores a **total of N** points (*group*) in YEAR.",
+  "Cardinal point breakdown:", "N (group) in **pillar**" in the pillar colour, `ned` when NA).
+  "Cardinal scores" = the four pillar scores; the radial shows the 12 indicators.
+- Radial: `polarCountryBarsD3` (what the template uses), 400 px, hover listeners removed.
+- Pillar lines 2020-2026, y 0-100, same axes both columns, grid as indicatorHistorical.js. One slot
+  per year, so missing years break the line (Estonia: Responsibility from 2024, Connectivity from
+  2021). Dots at every value. Direct end labels (wrapText 18 chars, as the radial legend) with
+  vertical repel and leader lines. No Total line (decision 15 Nov: pillars only).
+
+**Verify**: `npm run export:slides` → 04_estonia_vs_china.png/.svg; two runs byte-identical.
+
+## 2026-11-15 — Slide export, step 3: `mapTotalD3` option `highlightTop`, slide 2
+
+`src/components/mapTotalD3.js`: new option `highlightTop` (default `undefined` = off; historical
+mode only). Ranks Total-score change latest vs previous year (the existing calculation). Keeps the
+change colour and opacity for the n largest increases and decreases. **Ties at the cut-off are all
+included** (decision 15 Nov: the workbook stores integers, so there is no unrounded value to break
+them) and are reported with `console.info`. Every other country, with or without data, is drawn
+flat `noData`, without hatching. Legend: Decrease / Increase / Other countries + note. Invisible
+anchors `.highlight-anchors circle[data-iso3]` at the largest-polygon centroid, for caller-drawn
+labels. With the current data: 7 increases (tied at +5: KEN, MUS, NAM, SLE), 8 decreases (tied at
+−3: COD, LBY, TGO, USA, YEM).
+
+`src/slides/worldMaps.js`: slide 2 = same map frame as slide 1. Labels "name ▲ +n" (formatChange),
+20px with a white halo, placed by a greedy deterministic search; leader line when moved off the
+first ring.
+
+**Verify (no option = unchanged)**: `npm run build` before/after. dist/ differs only by
+mapTotalD3's hashed file name and that name inside index.html (identical once the hash is masked).
+Home-page map SVG `outerHTML` (served dist, 1440x900, latest and historical) is byte-identical
+before/after (sha256 146cb087…, 39dfb240…). PNG hashes are not usable: the same build gives
+different PNG hashes across runs.
+
+## 2026-11-15 — Slide export, step 2: export page + capture script, slide 1 (DEV ONLY)
+
+Per SLIDES_BRIEF.md. New files only; no shared component changed.
+- `src/slide-export.md`: `draft: true`. Framework 1.13.3 does NOT skip `_`-prefixed pages (only
+  `.observablehq` and `[param]` names, loader.js:71), but it skips draft pages in build
+  (build.js:86) and serves them in preview. No header, nav or sidebar.css (front-matter `head`/`header`).
+- `src/slides/common.js`, `src/slides/worldMaps.js`: slide frame (1920x1080, one SVG per slide),
+  `staticMapSvg()` removes zoom/wheel/click/hover handlers, zoom buttons, tooltip and built-in legend
+  from `mapTotalD3`'s output after render; the map is rendered at the width that fits (scale 1, so
+  strokes and hatch match the site) and cropped to its geometry. Legend: binLabels/binColors +
+  the map's own `ned-hatch`, 22px.
+- `scripts/export-slides.mjs`: Playwright (bundled Chromium, fallback msedge, chrome), PNG at DSF 2
+  and SVG with computed styles inlined; non-zero exit on missing/empty slide or console error.
+- `.gitignore`: `exports/`.
+
+package.json carries the Windows read-only attribute (`attrib`: R), which blocked npm with EPERM.
+The user cleared it and added `playwright@1.65.1` (devDependency, exact) and the `export:slides`
+script, then ran `npx playwright install chromium` (per-user, %LOCALAPPDATA%\ms-playwright).
+`npm run export:slides` (bundled Chromium 159): 3840x2160 PNGs; two consecutive runs give
+byte-identical PNG and SVG files (sha256).
+
+**Verify**: `npm run build` → log shows `load /slide-export (skipped)`, no `slide*` in dist/
+(checked, 53 s). Slide 1 rendered in headless Chrome (puppeteer-core stand-in): 1920x1080, map
+1794x799 at (63,108), legend text 22px Nunito Sans, only console error /favicon.ico 404 (stubbed
+in the script).
+
 ## 2026-11-14 — Sidebar "Resources" links to /resources_v2
 
 File: `nav-html.js` (ITEMS path `/resources` -> `/resources_v2`). The active state follows the

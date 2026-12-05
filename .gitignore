@@ -4,3 +4,4 @@ node_modules/
 dist/
 _serve/
 .claude/
+exports/

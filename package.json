@@ -6,7 +6,8 @@
     "build": "observable build",
     "dev": "observable preview",
     "deploy": "observable deploy",
-    "observable": "observable"
+    "observable": "observable",
+    "export:slides": "node scripts/export-slides.mjs"
   },
   "dependencies": {
     "@observablehq/framework": "^1.7.0",
@@ -14,6 +15,7 @@
     "d3-time-format": "^4.1.0"
   },
   "devDependencies": {
+    "playwright": "1.65.1",
     "rimraf": "^5.0.5"
   },
   "engines": {
