@@ -104,7 +104,7 @@ Global Digital Compact</a>, the the Action Lines of the World Summit on the Info
 </p>
   <p>Although indicators are weighted equally in score calculations, we acknowledge that overlapping variables across indices may result in implicit weighting effects. <a href="https://github.com/cdtrich/internet-accountability-compass-staging/raw/refs/heads/main/src/data/sources/Methodological-Note-3-2026.xlsx" target="_blank">Methodological Note 3</a> explains these overlaps and potential biases.
 </p>
-<p><a href="https://github.com/cdtrich/internet-accountability-compass-staging/raw/refs/heads/main/src/data/Internet_Accountability_Index-V2.1.xlsx" target="_blank">Download the dataset</a>.</p>
+<p><a href="https://github.com/cdtrich/internet-accountability-compass-staging/raw/refs/heads/main/src/data/Internet_Accountability_IndexV6.xlsx" target="_blank">Download the dataset</a>.</p>
 <h2>Feedback</h2>
 <p>The authors welcome feedback and suggestions to improve the Compass. To contribute, please contact: <a href="mailto:gifi@eui.eu">gifi@eui.eu</a></p>
 <h2>Disclaimer</h2>
