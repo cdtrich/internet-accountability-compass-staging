@@ -4,12 +4,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,100..900;1,100..900&family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<!-- sidebar -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-    <link rel="stylesheet" href="sidebar.css" />
 </head>
 
 <!-- back to root button -->
@@ -21,22 +15,12 @@
 <!-- import components -->
 
 ```js
-// import { colorScales } from "./components/scales.js";
-// import { onlyUnique } from "./components/onlyUnique.js";
-// import { polarPlotMultiple } from "./components/polarPlotMultiple.js";
-// import { mapPillar } from "./components/mapPillar.js";
-// import { mapTotal } from "./components/mapTotal.js";
-// import { mapTotalScorecard } from "./components/mapTotalScorecard.js";
-// import { mapTotalCatGIFIquant5 } from "./components/mapTotalCatGIFIquant5.js";
-// import { mapPillarCommitment } from "./components/mapPillarCommitment.js";
-import { sidebar } from "./components/sidebar.js";
 ```
 
 <!-- hero -->
 
 <div class="hero">
   <h1>Methodology</h1>
-  <!-- <div id="hero-image"></div> -->
   </div>
 <div class="body-text">
   <p>The Internet Accountability Compass provides <b>a structured, comparative view of how countries are implementing key digital policy commitments</b> that shape the governance and experience of the internet. It draws on selected, publicly available datasets and indices to promote transparency, support self-assessment, and enable peer learning, rather than ranking or naming and shaming.
@@ -136,8 +120,3 @@ Global Digital Compact</a>, the the Action Lines of the World Summit on the Info
 
 </div>
 
-<!-- sidebar -->
-
-<div>
-    ${sidebar()}
-</div>
