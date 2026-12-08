@@ -15,6 +15,7 @@
 <!-- import components -->
 
 ```js
+
 ```
 
 <!-- hero -->
@@ -45,7 +46,7 @@
 </li>
 </ol>
   <p>These dimensions reflect widely recognised principles and commitments articulated in international declarations and processes, including the <a href="https://www.un.org/digital-emerging-technologies/global-digital-compact" target="_blank">
-Global Digital Compact</a>, the the Action Lines of the World Summit on the Information Society (WSIS) and the <a href="https://digital-strategy.ec.europa.eu/en/library/declaration-future-internet" target="_blank">Declaration for the Future of the Internet</a>. For a full mapping of commitments and their relevance to the Compass framework, see <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass/refs/heads/main/src/data/sources/Methodological-Note-1-2026.pdf" target="_blank"> Methodological Note 1</a>.
+Global Digital Compact</a>, the the Action Lines of the World Summit on the Information Society (WSIS) and the <a href="https://digital-strategy.ec.europa.eu/en/library/declaration-future-internet" target="_blank">Declaration for the Future of the Internet</a>. For a full mapping of commitments and their relevance to the Compass framework, see <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass-staging/refs/heads/main/src/data/sources/Methodological-Note-1-2026.pdf" target="_blank"> Methodological Note 1</a>.
 
 </p>
   <p>Given the methodological complexity and time constraints involved in producing original data, each dimension is informed by established external sources that capture legal, institutional, and practical conditions across countries.
@@ -99,11 +100,11 @@ Global Digital Compact</a>, the the Action Lines of the World Summit on the Info
 </ol>
   <p>Each year in the Compass shows the latest edition of each source published in that calendar year. Where no new edition was published, the most recent one is carried forward. As the Compass relies on secondary data, results may be influenced by variations in methodology, data quality, or temporal gaps between sources. While directional assessments offer comparative insights, they do not capture the full nuance of local implementation or informal practices.
 </p>
-  <p>All indicator sources, any modifications made to original datasets, and detailed scoring methodology are documented in <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass/refs/heads/main/src/data/sources/Methodological-Note-2-2026.pdf" target="_blank"> Methodological Note 2</a>. The approach used to construct historical scores for the period 2020–2026, including source selection, gap-filling, and cross-year comparability, is documented in <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass/refs/heads/main/src/data/sources/Methodology-Note-4-2026.pdf" target="_blank"> Methodological Note 4</a>. The Compass is updated periodically, subject to the availability of new data, methodological refinements and resources.
+  <p>All indicator sources, any modifications made to original datasets, and detailed scoring methodology are documented in <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass-staging/refs/heads/main/src/data/sources/Methodological-Note-2-2026.pdf" target="_blank"> Methodological Note 2</a>. The approach used to construct historical scores for the period 2020–2026, including source selection, gap-filling, and cross-year comparability, is documented in <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass-staging/refs/heads/main/src/data/sources/Methodology-Note-4-2026.pdf" target="_blank"> Methodological Note 4</a>. The Compass is updated periodically, subject to the availability of new data, methodological refinements and resources.
 </p>
-  <p>Although indicators are weighted equally in score calculations, we acknowledge that overlapping variables across indices may result in implicit weighting effects. <a href="https://mozilla.github.io/pdf.js/web/viewer.html?file=https://raw.githubusercontent.com/cdtrich/internet-accountability-compass/refs/heads/main/src/data/sources/Methodological-Note-3-2026.pdf" target="_blank">Methodological Note 3</a> explains these overlaps and potential biases.
+  <p>Although indicators are weighted equally in score calculations, we acknowledge that overlapping variables across indices may result in implicit weighting effects. <a href="https://github.com/cdtrich/internet-accountability-compass-staging/raw/refs/heads/main/src/data/sources/Methodological-Note-3-2026.xlsx" target="_blank">Methodological Note 3</a> explains these overlaps and potential biases.
 </p>
-<p><a href="https://github.com/cdtrich/internet-accountability-compass/raw/refs/heads/main/src/data/Internet_Accountability_Index-V2.1.xlsx" target="_blank">Download the dataset</a>.</p>
+<p><a href="https://github.com/cdtrich/internet-accountability-compass-staging/raw/refs/heads/main/src/data/Internet_Accountability_Index-V2.1.xlsx" target="_blank">Download the dataset</a>.</p>
 <h2>Feedback</h2>
 <p>The authors welcome feedback and suggestions to improve the Compass. To contribute, please contact: <a href="mailto:gifi@eui.eu">gifi@eui.eu</a></p>
 <h2>Disclaimer</h2>
@@ -119,4 +120,3 @@ Global Digital Compact</a>, the the Action Lines of the World Summit on the Info
   </div>
 
 </div>
-
